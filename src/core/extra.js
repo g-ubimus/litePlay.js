@@ -18,9 +18,9 @@ function resolveEvent(input) {
   if (typeof input === "object" && input !== null && !Array.isArray(input)) {
     return [
       input.what ?? input.oque ?? input.oQue ?? 60,
-      input.howLoud ?? input.quãoForte ?? input.intensidade ?? 1,
+      input.howLoud ?? input.quãoForte ?? 1,
       input.when ?? input.quando ?? 0,
-      input.howLong ?? input.quãoLongo ?? input.duração ?? 1,
+      input.howLong ?? input.quãoLongo ?? 1,
       parseInstr(input.onSomething ?? input.noQue),
     ];
   }
@@ -248,8 +248,8 @@ export function iterate(eventInput, arg2, arg3, arg4, arg5) {
 
   if (typeof arg2 === "object" && arg2 !== null && !Array.isArray(arg2)) {
     whats = arg2.what ?? arg2.oque ?? arg2.oQue;
-    howLouds = arg2.howLoud ?? arg2.quãoForte ?? arg2.intensidade;
-    howLongs = arg2.howLong ?? arg2.quãoLongo ?? arg2.duração;
+    howLouds = arg2.howLoud ?? arg2.quãoForte;
+    howLongs = arg2.howLong ?? arg2.quãoLongo;
     onSomethings = arg2.onSomething ?? arg2.noQue;
   } else {
     whats = arg2;
