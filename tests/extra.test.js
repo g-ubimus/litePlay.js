@@ -447,10 +447,10 @@ describe("Object event input (named parameters)", () => {
 
   it("blockChord accepts Portuguese property names { oque, intensidade, quando, duração }", () => {
     const result = extra.blockChord({
-      oque: 64,
-      intensidade: 0.5,
+      oQue: 64,
+      quãoForte: 0.5,
       quando: 0,
-      duração: 2,
+      quãoLongo: 2,
     });
     expect(result).toBeDefined();
     for (const evt of result.events) {
