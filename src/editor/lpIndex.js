@@ -1028,7 +1028,7 @@ const SEQUENCER_METHODS = [
   [
     "add",
     "adicionar",
-    "add(instrument, pattern, howLoud = 1, grid = 1)",
+    "add(instrument, pattern, howLoud = 1, beatDivision = 1)",
     "Add a track and return its id.",
   ],
   ["play", "toque", "play()", "Start the sequencer clock."],
