@@ -695,6 +695,7 @@ export const sequencer = {
   },
   clear: function () {
     this.seqList = [];
+    this.callbacks = [];
   },
   togglePause: function () {
     this.clickOn = !this.clickOn;

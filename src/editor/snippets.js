@@ -51,7 +51,7 @@ export const SNIPPET_CATEGORIES = [
       {
         id: "basic-example",
         label: "Basic example",
-        code: "sequencer.clear();\nsequencer.clearCallbacks();\nsequencer.add(drums3, [()=>choose(kick,sub(O,O,kick,kick)), O, snare, O], .9, 0.5);\nsequencer.add(xylophone, [hiPitch, midPitch], 0.7, 0.125);\nsequencer.play();\n",
+        code: "sequencer.clear();\nsequencer.add(drums3, [()=>choose(kick,sub(O,O,kick,kick)), O, snare, O], .9, 0.5);\nsequencer.add(xylophone, [hiPitch, midPitch], 0.7, 0.125);\nsequencer.play();\n",
       },
     ],
   },
