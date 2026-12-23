@@ -50,8 +50,23 @@ export const SNIPPET_CATEGORIES = [
     items: [
       {
         id: "basic-example",
-        label: "Basic example",
+        label: "Basic sequencer example",
         code: "sequencer.clear();\nsequencer.add(drums3, [()=>choose(kick,sub(O,O,kick,kick)), O, snare, O], .9, 0.5);\nsequencer.add(xylophone, [hiPitch, midPitch], 0.7, 0.125);\nsequencer.play();\n",
+      },
+      {
+        id: "sequencer-groove",
+        label: "Two-track groove",
+        code: "sequencer.clear();\nsequencer.add(drums, [kick, closedHiHat, snare, closedHiHat, kick, kick, snare, openHiHat], 0.9, 0.5);\nsequencer.add(bass, [C2, O, C2, G2, O, C2, Bb1, O], 0.8, 0.5);\nsequencer.play();",
+      },
+      {
+        id: "sequencer-subdivisions",
+        label: "Subdivisions and rolls",
+        code: "sequencer.clear();\nsequencer.add(drums, [\n  kick,\n  sub(closedHiHat, closedHiHat),\n  snare,\n  sub(closedHiHat, O, closedHiHat, O),\n], 0.9, 0.5);\nsequencer.add(bass, [C2, G2], 0.8, 1);\nsequencer.play();",
+      },
+      {
+        id: "sequencer-polyrhythm",
+        label: "Polyrhythm: 3 against 4",
+        code: "sequencer.clear();\nsequencer.add(piano, [C4, E4, G4], 0.7, 0.5);\nsequencer.add(guitar, [C3, G3, B3, D4], 0.6, 0.5);\nsequencer.play();",
       },
     ],
   },
