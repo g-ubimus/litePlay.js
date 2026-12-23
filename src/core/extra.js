@@ -21,7 +21,7 @@ function resolveEvent(input) {
       input.howLoud ?? input.quãoForte ?? 1,
       input.when ?? input.quando ?? 0,
       input.howLong ?? input.quãoLongo ?? 1,
-      parseInstr(input.onSomething ?? input.noQue),
+      parseInstr(input.onSomething ?? input.emAlgo),
     ];
   }
 
@@ -250,7 +250,7 @@ export function iterate(eventInput, arg2, arg3, arg4, arg5) {
     whats = arg2.what ?? arg2.oque ?? arg2.oQue;
     howLouds = arg2.howLoud ?? arg2.quãoForte;
     howLongs = arg2.howLong ?? arg2.quãoLongo;
-    onSomethings = arg2.onSomething ?? arg2.noQue;
+    onSomethings = arg2.onSomething ?? arg2.emAlgo;
   } else {
     whats = arg2;
     howLouds = arg3;
