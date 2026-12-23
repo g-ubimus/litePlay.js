@@ -578,6 +578,7 @@ function buildSnippetPalette() {
     const details = document.createElement("details");
     details.className = "snippet-category";
     details.dataset.categoryId = category.id;
+    details.dataset.searchText = `${category.title} ${category.id}`.toLowerCase();
     if (index === 0) details.open = true;
 
     const summary = document.createElement("summary");
@@ -627,7 +628,7 @@ function buildSnippetPalette() {
 
 buildSnippetPalette();
 
-// snippet search: filter cards by label/description, auto-expanding matches
+// snippet search: filter cards by label/description/category, auto-expanding matches
 const snippetSearch = document.getElementById("snippet-search");
 if (snippetSearch) {
   snippetSearch.addEventListener("input", () => {
@@ -635,9 +636,12 @@ if (snippetSearch) {
     const categories = document.querySelectorAll(".snippet-category");
 
     categories.forEach((category) => {
+      const categoryMatches =
+        query === "" || category.dataset.searchText.includes(query);
       let categoryHasMatch = false;
       category.querySelectorAll(".snippet-item").forEach((row) => {
-        const matches = query === "" || row.dataset.searchText.includes(query);
+        const matches =
+          categoryMatches || row.dataset.searchText.includes(query);
         row.classList.toggle("no-match", !matches);
         if (matches) categoryHasMatch = true;
       });
