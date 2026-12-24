@@ -817,30 +817,24 @@ export const eventList = {
   },
 };
 
-// Built-in default SoundFont handle (lets users switch back with soundfont(gm))
-export const gm = Object.freeze({ name: "gm", base: 0, drumPreset: null });
-let activeSoundfont = gm;
+// Built-in default SoundFont handle (lets users switch back with soundfont("gm"))
+const sfRegistry = new Map([["gm", { name: "gm", base: 0, drumPreset: null }]]);
+let activeSoundfont = sfRegistry.get("gm");
 let sfCount = 0;
-let nextSfPreset = 1000; // safely above gm.sf2's ~330 presets
-const sfUrlCache = new Map();
+let nextSfPreset = 1000;
 
 export async function loadSoundfont(source) {
   if (!csound) throw new Error("Start litePlay before loading a SoundFont.");
 
-  if (typeof source === "string" && sfUrlCache.has(source)) {
-    return sfUrlCache.get(source);
-  }
-
-  let bytes;
-  let name;
+  let bytes, raw;
   if (typeof source === "string") {
-    const res = await fetch(source, { cache: "no-store" });
+    const res = await fetch(source);
     if (!res.ok) throw new Error(`Failed to fetch SoundFont (${res.status}).`);
     bytes = new Uint8Array(await res.arrayBuffer());
-    name = source.split("?")[0].split("/").pop();
+    raw = source.split(/[?#]/)[0];
   } else {
-    bytes = new Uint8Array(await source.arrayBuffer()); // File or Blob
-    name = source.name || `soundfont_${sfCount + 1}.sf2`;
+    bytes = new Uint8Array(await source.arrayBuffer());
+    raw = source.name;
   }
 
   const id = ++sfCount;
@@ -850,35 +844,45 @@ export async function loadSoundfont(source) {
   nextSfPreset += 129;
 
   await csound.fs.writeFile(vfsName, bytes);
+  await csound.compileOrc(`
+    gi_sf_${id} sfload "${vfsName}"
+    ip = 0
+    while ip < 128 do
+      is = ${base} + ip
+      i_ sfpreset ip, 0, gisf, is
+      i_ sfpreset ip, 0, gi_sf_${id}, is
+      ip += 1
+    od
+    i_ sfpreset 0, 128, gisf, ${drumPreset}
+    i_ sfpreset 0, 128, gi_sf_${id}, ${drumPreset}
+  `);
 
-  // Header-time sfload + GM Bank 0 (0–127) + Bank 128 Standard Kit (0).
-  // compileOrc resolves only once Csound finishes loading the SF2.
-  const lines = [`gi_sf_${id} sfload "${vfsName}"`];
-  for (let p = 0; p < 128; p++) {
-    lines.push(`gi_sfp_${id}_${p} sfpreset ${p}, 0, gi_sf_${id}, ${base + p}`);
-  }
-  lines.push(`gi_sfd_${id} sfpreset 0, 128, gi_sf_${id}, ${drumPreset}`);
-  await csound.compileOrc(lines.join("\n"));
+  const clean =
+    (raw || `sf_${id}`)
+      .replace(/^.*[\\/]/, "")
+      .replace(/\.[^.]+$/, "")
+      .replace(/[^a-zA-Z0-9_-]/g, "_") || `sf_${id}`;
 
-  const sf = Object.freeze({ name, base, drumPreset });
-  if (typeof source === "string") sfUrlCache.set(source, sf);
-  return sf;
+  let name = clean;
+  for (let i = 2; sfRegistry.has(name); i++) name = `${clean}_${i}`;
+
+  sfRegistry.set(name, { name, base, drumPreset });
+  return name;
 }
 
-// Switch active SoundFont (or load & activate if passed a URL/File)
-export function soundfont(sf) {
-  if (
-    typeof sf === "string" ||
-    (typeof Blob !== "undefined" && sf instanceof Blob)
-  ) {
-    return loadSoundfont(sf).then((loaded) => {
-      activeSoundfont = loaded;
-      return loaded;
-    });
+export function soundfont(name) {
+  if (name === undefined) return activeSoundfont.name;
+  if (typeof name !== "string") {
+    throw new Error('Use quotes, e.g. soundfont("gm").');
   }
-  if (sf === null) activeSoundfont = gm;
-  else if (sf && typeof sf.base === "number") activeSoundfont = sf;
-  return activeSoundfont;
+  if (sfRegistry.has(name)) {
+    activeSoundfont = sfRegistry.get(name);
+    return activeSoundfont.name;
+  }
+  if (/^(https?:|\/|\.\.?\/)|\.sf2([?#]|$)/i.test(name)) {
+    return loadSoundfont(name).then((n) => soundfont(n));
+  }
+  throw new Error(`SoundFont "${name}" not found.`);
 }
 
 export function dictionaryToArray(input) {

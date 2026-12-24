@@ -74,11 +74,11 @@ const TRANSPORT = [
   entry({
     name: "soundfont",
     category: "transport",
-    signature: "soundfont(sf)",
+    signature: 'soundfont("sf")',
     params: [{ name: "sf", type: "Soundfont | string | File" }],
     returns: "Soundfont",
     summary: "Switch the active GM SoundFont (or load one from a URL).",
-    example: "soundfont(gm);",
+    example: 'soundfont("gm");',
     alias: alias([], ["fonteSonora"]),
   }),
   entry({
@@ -1295,14 +1295,6 @@ const CONSTANTS = [
     type: "number",
     summary: "One cent.",
     alias: alias([], ["umCent"]),
-  }),
-  entry({
-    name: "gm",
-    kind: "constant",
-    category: "constants",
-    type: "Soundfont",
-    summary: "Built-in default General MIDI SoundFont.",
-    example: "soundfont(gm);",
   }),
 ];
 

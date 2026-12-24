@@ -834,28 +834,16 @@ document
 //add soundfont
 document
   .getElementById("soundfont-btn")
-  .addEventListener("change", async (event) => {
-    const file = event.target.files[0];
-    if (!file) return;
-    if (!window.csound) {
-      console.error("Start engine before uploading SoundFonts...");
-      event.target.value = "";
-      return;
-    }
+  .addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file || !window.csound) return;
     try {
-      const sf = await loadSoundfont(file);
-      const varName = file.name
-        .replace(/\.[^.]+$/, "")
-        .replace(/[^a-zA-Z0-9]/g, "_")
-        .replace(/^([0-9])/, "_$1");
-      window[varName] = sf;
-      console.log(
-        `Successfully uploaded ${file.name}.\n Use 'soundfont(${varName})' to activate it in your code.`,
-      );
+      const name = await loadSoundfont(file);
+      console.log(`Loaded ${file.name}. Use soundfont("${name}").`);
     } catch (err) {
-      console.error(`Failed to load ${file.name}:`, err);
+      console.error(err);
     } finally {
-      event.target.value = "";
+      e.target.value = "";
     }
   });
 
