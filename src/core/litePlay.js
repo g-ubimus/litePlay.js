@@ -124,7 +124,14 @@ export class Instrument {
       if (this.isDrums) {
         if (this.pgm == 7) setTableValue(26, this.chn, 2);
         else setTableValue(26, this.chn, 0.5);
-        // ...existing drum choke instr assignments unchanged...
+        if (what == 29 || what == 30) instr = 10.97;
+        else if (what == 42 || what == 44 || what == 46 || what == 49)
+          instr = 10.91;
+        else if (what == 71 || what == 72) instr = 10.92;
+        else if (what == 73 || what == 74) instr = 10.93;
+        else if (what == 78 || what == 79) instr = 10.94;
+        else if (what == 80 || what == 81) instr = 10.95;
+        else if (what == 86 || what == 87) instr = 10.96;
         prog =
           activeSoundfont.drumPreset !== null
             ? activeSoundfont.drumPreset
@@ -133,6 +140,7 @@ export class Instrument {
         prog = activeSoundfont.base + this.pgm;
       }
     }
+
     if (howLong <= 0) this.on[what] = 1;
     if (howLoud <= 0) {
       instr *= -1;
