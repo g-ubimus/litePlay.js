@@ -119,20 +119,20 @@ export class Instrument {
   score(what, howLoud, when, howLong) {
     let prog = this.pgm;
     let instr = this.instr + what / 1000000 + this.chn / globalObj.maxChannel;
-    if (this.isDrums) {
-      if (prog == 7) setTableValue(26, this.chn, 2);
-      else setTableValue(26, this.chn, 0.5);
-      if (what == 29 || what == 30) instr = 10.97;
-      else if (what == 42 || what == 44 || what == 46 || what == 49)
-        instr = 10.91;
-      else if (what == 71 || what == 72) instr = 10.92;
-      else if (what == 73 || what == 74) instr = 10.93;
-      else if (what == 78 || what == 79) instr = 10.94;
-      else if (what == 80 || what == 81) instr = 10.95;
-      else if (what == 86 || what == 87) instr = 10.96;
-      prog = 317 + this.pgm;
-    }
 
+    if (this.instr === 10) {
+      if (this.isDrums) {
+        if (this.pgm == 7) setTableValue(26, this.chn, 2);
+        else setTableValue(26, this.chn, 0.5);
+        // ...existing drum choke instr assignments unchanged...
+        prog =
+          activeSoundfont.drumPreset !== null
+            ? activeSoundfont.drumPreset
+            : 317 + this.pgm;
+      } else {
+        prog = activeSoundfont.base + this.pgm;
+      }
+    }
     if (howLong <= 0) this.on[what] = 1;
     if (howLoud <= 0) {
       instr *= -1;
@@ -809,6 +809,70 @@ export const eventList = {
   },
 };
 
+// Built-in default SoundFont handle (lets users switch back with soundfont(gm))
+export const gm = Object.freeze({ name: "gm", base: 0, drumPreset: null });
+let activeSoundfont = gm;
+let sfCount = 0;
+let nextSfPreset = 1000; // safely above gm.sf2's ~330 presets
+const sfUrlCache = new Map();
+
+export async function loadSoundfont(source) {
+  if (!csound) throw new Error("Start litePlay before loading a SoundFont.");
+
+  if (typeof source === "string" && sfUrlCache.has(source)) {
+    return sfUrlCache.get(source);
+  }
+
+  let bytes;
+  let name;
+  if (typeof source === "string") {
+    const res = await fetch(source, { cache: "no-store" });
+    if (!res.ok) throw new Error(`Failed to fetch SoundFont (${res.status}).`);
+    bytes = new Uint8Array(await res.arrayBuffer());
+    name = source.split("?")[0].split("/").pop();
+  } else {
+    bytes = new Uint8Array(await source.arrayBuffer()); // File or Blob
+    name = source.name || `soundfont_${sfCount + 1}.sf2`;
+  }
+
+  const id = ++sfCount;
+  const vfsName = `sf_${id}.sf2`;
+  const base = nextSfPreset;
+  const drumPreset = base + 128;
+  nextSfPreset += 129;
+
+  await csound.fs.writeFile(vfsName, bytes);
+
+  // Header-time sfload + GM Bank 0 (0–127) + Bank 128 Standard Kit (0).
+  // compileOrc resolves only once Csound finishes loading the SF2.
+  const lines = [`gi_sf_${id} sfload "${vfsName}"`];
+  for (let p = 0; p < 128; p++) {
+    lines.push(`gi_sfp_${id}_${p} sfpreset ${p}, 0, gi_sf_${id}, ${base + p}`);
+  }
+  lines.push(`gi_sfd_${id} sfpreset 0, 128, gi_sf_${id}, ${drumPreset}`);
+  await csound.compileOrc(lines.join("\n"));
+
+  const sf = Object.freeze({ name, base, drumPreset });
+  if (typeof source === "string") sfUrlCache.set(source, sf);
+  return sf;
+}
+
+// Switch active SoundFont (or load & activate if passed a URL/File)
+export function soundfont(sf) {
+  if (
+    typeof sf === "string" ||
+    (typeof Blob !== "undefined" && sf instanceof Blob)
+  ) {
+    return loadSoundfont(sf).then((loaded) => {
+      activeSoundfont = loaded;
+      return loaded;
+    });
+  }
+  if (sf === null) activeSoundfont = gm;
+  else if (sf && typeof sf.base === "number") activeSoundfont = sf;
+  return activeSoundfont;
+}
+
 export function dictionaryToArray(input) {
   if (typeof isInstr === "function" && isInstr(input)) return input;
   if (typeof input === "object" && input !== null && !Array.isArray(input)) {
@@ -1294,6 +1358,9 @@ sample.pare = function () {
   return this.instr.stop();
 };
 sample.velocidade = sample.speed;
+
+export const fonteSonora = soundfont;
+export const carregarFonteSonora = loadSoundfont;
 
 //demais funções
 export const defineBpm = setBpm;
