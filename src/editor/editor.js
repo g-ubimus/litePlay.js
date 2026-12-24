@@ -36,6 +36,8 @@ import { connect } from "https://esm.sh/extendable-media-recorder-wav-encoder";
 // snippet palette
 import { SNIPPET_CATEGORIES, buildInsertion } from "./snippets.js";
 
+const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+
 // override function to print output in console
 const consoleOutput = document.getElementById("console-output");
 let logEverything = false;
@@ -87,7 +89,11 @@ function runLP() {
     const currentCode = editor.state.doc.toString();
     if (currentCode.trim() === "") throw new Error("Empty! Write something!");
 
-    eval(currentCode);
+    if (/\bawait\b/.test(currentCode)) {
+      Promise.resolve(new AsyncFunction(currentCode)()).catch(console.error);
+    } else {
+      eval(currentCode);
+    }
     return true;
   } catch (error) {
     console.error(error);
@@ -578,7 +584,8 @@ function buildSnippetPalette() {
     const details = document.createElement("details");
     details.className = "snippet-category";
     details.dataset.categoryId = category.id;
-    details.dataset.searchText = `${category.title} ${category.id}`.toLowerCase();
+    details.dataset.searchText =
+      `${category.title} ${category.id}`.toLowerCase();
     if (index === 0) details.open = true;
 
     const summary = document.createElement("summary");
@@ -822,6 +829,26 @@ document
     console.log(
       `Successfully uploaded ${fileName}.\n Use '${varName}' to access it in your code.`,
     );
+  });
+
+//add soundfont
+document
+  .getElementById("soundfont-btn")
+  .addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (!window.csound) {
+      console.error("Start litePlay before uploading a SoundFont.");
+      e.target.value = "";
+      return;
+    }
+    try {
+      await loadSoundfont(file);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      e.target.value = "";
+    }
   });
 
 // buttons actions

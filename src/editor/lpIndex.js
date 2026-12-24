@@ -72,6 +72,27 @@ const TRANSPORT = [
     alias: alias([], ["instrumento"]),
   }),
   entry({
+    name: "soundfont",
+    category: "transport",
+    signature: 'soundfont("sf")',
+    params: [{ name: "sf", type: "Soundfont | string | File" }],
+    returns: "Soundfont",
+    summary: "Switch the active GM SoundFont (or load one from a URL).",
+    example: 'soundfont("gm");',
+    alias: alias([], ["fonteSonora"]),
+  }),
+  entry({
+    name: "loadSoundfont",
+    category: "transport",
+    signature: "loadSoundfont(source)",
+    params: [{ name: "source", type: "string | File" }],
+    returns: "Promise<Soundfont>",
+    summary: "Load a GM-compatible .sf2 SoundFont from a URL or File.",
+    example:
+      "const sf = await loadSoundfont('FluidR3_GM.sf2');\nsoundfont(sf);",
+    alias: alias([], ["carregarFonteSonora"]),
+  }),
+  entry({
     name: "reset",
     category: "transport",
     signature: "reset()",

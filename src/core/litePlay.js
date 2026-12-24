@@ -119,18 +119,26 @@ export class Instrument {
   score(what, howLoud, when, howLong) {
     let prog = this.pgm;
     let instr = this.instr + what / 1000000 + this.chn / globalObj.maxChannel;
-    if (this.isDrums) {
-      if (prog == 7) setTableValue(26, this.chn, 2);
-      else setTableValue(26, this.chn, 0.5);
-      if (what == 29 || what == 30) instr = 10.97;
-      else if (what == 42 || what == 44 || what == 46 || what == 49)
-        instr = 10.91;
-      else if (what == 71 || what == 72) instr = 10.92;
-      else if (what == 73 || what == 74) instr = 10.93;
-      else if (what == 78 || what == 79) instr = 10.94;
-      else if (what == 80 || what == 81) instr = 10.95;
-      else if (what == 86 || what == 87) instr = 10.96;
-      prog = 317 + this.pgm;
+
+    if (this.instr === 10) {
+      if (this.isDrums) {
+        if (this.pgm == 7) setTableValue(26, this.chn, 2);
+        else setTableValue(26, this.chn, 0.5);
+        if (what == 29 || what == 30) instr = 10.97;
+        else if (what == 42 || what == 44 || what == 46 || what == 49)
+          instr = 10.91;
+        else if (what == 71 || what == 72) instr = 10.92;
+        else if (what == 73 || what == 74) instr = 10.93;
+        else if (what == 78 || what == 79) instr = 10.94;
+        else if (what == 80 || what == 81) instr = 10.95;
+        else if (what == 86 || what == 87) instr = 10.96;
+        prog =
+          activeSoundfont.drumPreset !== null
+            ? activeSoundfont.drumPreset
+            : 317 + this.pgm;
+      } else {
+        prog = activeSoundfont.base + this.pgm;
+      }
     }
 
     if (howLong <= 0) this.on[what] = 1;
@@ -809,6 +817,83 @@ export const eventList = {
   },
 };
 
+// Built-in default SoundFont handle (lets users switch back with soundfont("gm"))
+const sfRegistry = new Map([["gm", { name: "gm", base: 0, drumPreset: null }]]);
+const sfUrls = new Map();
+let activeSoundfont = sfRegistry.get("gm");
+let sfCount = 0;
+let nextSfPreset = 1000;
+
+export async function loadSoundfont(source) {
+  if (!csound) throw new Error("Start litePlay before loading a SoundFont.");
+  if (typeof source === "string" && sfUrls.has(source)) {
+    const existing = sfUrls.get(source);
+    console.log(
+      `SoundFont "${existing}" is already loaded. Use soundfont("${existing}").`,
+    );
+    return existing;
+  }
+
+  let bytes, raw;
+  if (typeof source === "string") {
+    const res = await fetch(source);
+    if (!res.ok) throw new Error(`Failed to fetch SoundFont (${res.status}).`);
+    bytes = new Uint8Array(await res.arrayBuffer());
+    raw = source.split(/[?#]/)[0];
+  } else {
+    bytes = new Uint8Array(await source.arrayBuffer());
+    raw = source.name;
+  }
+
+  const id = ++sfCount;
+  const vfsName = `sf_${id}.sf2`;
+  const base = nextSfPreset;
+  const drumPreset = base + 128;
+  nextSfPreset += 129;
+
+  await csound.fs.writeFile(vfsName, bytes);
+  await csound.compileOrc(`
+    gi_sf_${id} sfload "${vfsName}"
+    ip = 0
+    while ip < 128 do
+      is = ${base} + ip
+      i_ sfpreset ip, 0, gisf, is
+      i_ sfpreset ip, 0, gi_sf_${id}, is
+      ip += 1
+    od
+    i_ sfpreset 0, 128, gisf, ${drumPreset}
+    i_ sfpreset 0, 128, gi_sf_${id}, ${drumPreset}
+  `);
+
+  const fileName = (raw || vfsName).replace(/^.*[\\/]/, "");
+  const clean =
+    fileName.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9_-]/g, "_") ||
+    `sf_${id}`;
+
+  let name = clean;
+  for (let i = 2; sfRegistry.has(name); i++) name = `${clean}_${i}`;
+
+  sfRegistry.set(name, { name, base, drumPreset });
+  if (typeof source === "string") sfUrls.set(source, name);
+  console.log(`Loaded ${fileName}. Use soundfont("${name}").`);
+  return name;
+}
+
+export function soundfont(name) {
+  if (name === undefined) return activeSoundfont.name;
+  if (typeof name !== "string") {
+    throw new Error('Use quotes, e.g. soundfont("gm").');
+  }
+  if (sfRegistry.has(name)) {
+    activeSoundfont = sfRegistry.get(name);
+    return activeSoundfont.name;
+  }
+  if (/^(https?:|\/|\.\.?\/)|\.sf2([?#]|$)/i.test(name)) {
+    return loadSoundfont(name).then((n) => soundfont(n));
+  }
+  throw new Error(`SoundFont "${name}" not found.`);
+}
+
 export function dictionaryToArray(input) {
   if (typeof isInstr === "function" && isInstr(input)) return input;
   if (typeof input === "object" && input !== null && !Array.isArray(input)) {
@@ -1294,6 +1379,9 @@ sample.pare = function () {
   return this.instr.stop();
 };
 sample.velocidade = sample.speed;
+
+export const fonteSonora = soundfont;
+export const carregarFonteSonora = loadSoundfont;
 
 //demais funções
 export const defineBpm = setBpm;
