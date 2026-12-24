@@ -836,10 +836,14 @@ document
   .getElementById("soundfont-btn")
   .addEventListener("change", async (e) => {
     const file = e.target.files[0];
-    if (!file || !window.csound) return;
+    if (!file) return;
+    if (!window.csound) {
+      console.error("Start litePlay before uploading a SoundFont.");
+      e.target.value = "";
+      return;
+    }
     try {
-      const name = await loadSoundfont(file);
-      console.log(`Loaded ${file.name}. Use soundfont("${name}").`);
+      await loadSoundfont(file);
     } catch (err) {
       console.error(err);
     } finally {

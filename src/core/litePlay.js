@@ -819,12 +819,20 @@ export const eventList = {
 
 // Built-in default SoundFont handle (lets users switch back with soundfont("gm"))
 const sfRegistry = new Map([["gm", { name: "gm", base: 0, drumPreset: null }]]);
+const sfUrls = new Map();
 let activeSoundfont = sfRegistry.get("gm");
 let sfCount = 0;
 let nextSfPreset = 1000;
 
 export async function loadSoundfont(source) {
   if (!csound) throw new Error("Start litePlay before loading a SoundFont.");
+  if (typeof source === "string" && sfUrls.has(source)) {
+    const existing = sfUrls.get(source);
+    console.log(
+      `SoundFont "${existing}" is already loaded. Use soundfont("${existing}").`,
+    );
+    return existing;
+  }
 
   let bytes, raw;
   if (typeof source === "string") {
@@ -857,16 +865,17 @@ export async function loadSoundfont(source) {
     i_ sfpreset 0, 128, gi_sf_${id}, ${drumPreset}
   `);
 
+  const fileName = (raw || vfsName).replace(/^.*[\\/]/, "");
   const clean =
-    (raw || `sf_${id}`)
-      .replace(/^.*[\\/]/, "")
-      .replace(/\.[^.]+$/, "")
-      .replace(/[^a-zA-Z0-9_-]/g, "_") || `sf_${id}`;
+    fileName.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9_-]/g, "_") ||
+    `sf_${id}`;
 
   let name = clean;
   for (let i = 2; sfRegistry.has(name); i++) name = `${clean}_${i}`;
 
   sfRegistry.set(name, { name, base, drumPreset });
+  if (typeof source === "string") sfUrls.set(source, name);
+  console.log(`Loaded ${fileName}. Use soundfont("${name}").`);
   return name;
 }
 
